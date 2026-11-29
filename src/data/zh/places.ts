@@ -386,6 +386,22 @@ export const PLACES_CONTENT: PlacesContent = {
               cities: ["华盛顿"],
               note: "与家人前往华盛顿特区旅行，游览国家广场与各大博物馆。",
             },
+            {
+              start: "2024年2月2日",
+              end: "2024年2月4日",
+              kind: "trip",
+              role: "访友",
+              cities: ["华盛顿"],
+              note: "前往华盛顿特区和弗吉尼亚州看望当时在美利坚大学攻读硕士的好友 Jared Rutherford。",
+            },
+            {
+              start: "2023年4月7日",
+              end: "2023年4月9日",
+              kind: "trip",
+              role: "旅行",
+              cities: ["华盛顿"],
+              note: "与朋友们前往华盛顿特区周末旅游。",
+            },
           ],
         },
         {
@@ -405,8 +421,16 @@ export const PLACES_CONTENT: PlacesContent = {
               end: "2024年10月26日",
               kind: "trip",
               role: "家庭旅行",
-              cities: ["阿灵顿 (Arlington)"], // 可根据实际城市修改
+              cities: ["阿灵顿"], // 可根据实际城市修改
               note: "与家人前往弗吉尼亚州北部与华盛顿周边旅行。",
+            },
+            {
+              start: "2024年2月2日",
+              end: "2024年2月4日",
+              kind: "trip",
+              role: "访友",
+              cities: ["阿灵顿"], // 可根据实际见面的具体城市修改
+              note: "在弗吉尼亚州与华盛顿特区看望当时在美利坚大学攻读硕士的好友 Jared Rutherford。",
             },
           ],
         },
@@ -447,7 +471,7 @@ export const PLACES_CONTENT: PlacesContent = {
               end: "2023年10月6日",
               kind: "trip",
               role: "远程办公与旅行",
-              cities: ["西雅图 (Seattle)"],
+              cities: ["西雅图"],
               note: "在西雅图远程办公并游览城市风光。",
             },
           ],

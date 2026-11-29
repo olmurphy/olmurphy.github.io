@@ -446,6 +446,22 @@ export const PLACES_CONTENT: PlacesContent = {
               cities: ["Washington, D.C."],
               note: "Family trip exploring the National Mall, museums, and monuments in Washington, D.C.",
             },
+            {
+              start: "Feb 2, 2024",
+              end: "Feb 4, 2024",
+              kind: "trip",
+              role: "Visiting Friends",
+              cities: ["Washington, D.C."],
+              note: "Visited friend Jared Rutherford in Washington, D.C. and Northern Virginia while he was pursuing his master's degree at American University.",
+            },
+            {
+              start: "Apr 7, 2023",
+              end: "Apr 9, 2023",
+              kind: "trip",
+              role: "Travel",
+              cities: ["Washington, D.C."],
+              note: "Weekend trip to Washington, D.C. with friends.",
+            },
           ],
         },
         {
@@ -466,6 +482,14 @@ export const PLACES_CONTENT: PlacesContent = {
               role: "Family Trip",
               cities: ["Arlington"], // 可根据实际去的城市修改，如 Alexandria / Fairfax / Shenandoah 等
               note: "Family trip across Northern Virginia alongside Washington, D.C.",
+            },
+            {
+              start: "Feb 2, 2024",
+              end: "Feb 4, 2024",
+              kind: "trip",
+              role: "Visiting Friends",
+              cities: ["Arlington"], // 可根据实际见面的具体城市修改
+              note: "Visited friend Jared Rutherford across Northern Virginia and Washington, D.C. during his master's program at American University.",
             },
           ],
         },
