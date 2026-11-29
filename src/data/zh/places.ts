@@ -225,6 +225,20 @@ export const PLACES_CONTENT: PlacesContent = {
         "在美国长大，本科就读于贝勒大学数学与计算机科学专业，并在纽约开启软件工程师职业生涯。",
       subdivisions: [
         {
+          name: "North Carolina",
+          displayName: "北卡罗来纳州",
+          visits: [
+            {
+              start: "2024年6月14日",
+              end: "2024年6月14日",
+              kind: "trip",
+              role: "访友与婚礼",
+              cities: ["达勒姆"],
+              note: "白天与李堃一起参观杜克大学校园，下午在达勒姆参加 Tyler Deering 和 Lisa 的婚礼。",
+            },
+          ],
+        },
+        {
           name: "Texas",
           displayName: "德克萨斯州",
           visits: [

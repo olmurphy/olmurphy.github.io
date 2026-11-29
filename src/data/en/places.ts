@@ -289,6 +289,19 @@ export const PLACES_CONTENT: PlacesContent = {
         "Grew up in the U.S., earned my B.S. in Mathematics and Computer Science at Baylor University, and started my software engineering career in New York.",
       subdivisions: [
         {
+          name: "North Carolina",
+          visits: [
+            {
+              start: "Jun 14, 2024",
+              end: "Jun 14, 2024",
+              kind: "trip",
+              role: "Friends & Wedding",
+              cities: ["Durham"],
+              note: "Toured the Duke University campus with Kun Li during the day and attended Tyler Deering and Lisa's wedding in Durham in the afternoon.",
+            },
+          ],
+        },
+        {
           name: "Texas",
           visits: [
             {
