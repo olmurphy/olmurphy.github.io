@@ -300,6 +300,38 @@ export const PLACES_CONTENT: PlacesContent = {
               note: "Holiday trip back to Texas flying into Dallas Love Field.",
             },
             {
+              start: "Aug 24, 2025",
+              end: "Aug 28, 2025",
+              kind: "trip",
+              role: "Business Travel",
+              cities: ["Dallas"],
+              note: "Business trip to Dallas for IBM Consulting.",
+            },
+            {
+              start: "Jun 2, 2025",
+              end: "Jun 8, 2025",
+              kind: "trip",
+              role: "Family Milestone",
+              cities: ["Dallas", "Lake Bob Sandlin"],
+              note: "Celebrated my brother and sister-in-law's wedding in Dallas and at a Lake Bob Sandlin lake house.",
+            },
+            {
+              start: "Apr 25, 2025",
+              end: "Apr 27, 2025",
+              kind: "trip",
+              role: "Family Milestone",
+              cities: ["Dallas"],
+              note: "Celebrated my brother's bachelor party in Dallas.",
+            },
+            {
+              start: "Oct 20, 2023",
+              end: "Oct 22, 2023",
+              kind: "trip",
+              role: "Sports & Travel",
+              cities: ["Austin"],
+              note: "Attended the Formula 1 United States Grand Prix at Circuit of the Americas (COTA) in Austin.",
+            },
+            {
               start: "Aug 2018",
               end: "May 2022",
               kind: "stay",
@@ -378,6 +410,143 @@ export const PLACES_CONTENT: PlacesContent = {
               role: "Remote Work & Travel",
               cities: ["San Francisco", "San Jose", "Silicon Valley"],
               note: "Worked remotely across San Francisco, San Jose, and cities throughout Silicon Valley for nearly a month, catching up with friends and exploring the Bay Area.",
+            },
+          ],
+        },
+        {
+          name: "District of Columbia",
+          displayName: "Washington, D.C.",
+          visits: [
+            {
+              start: "Apr 27, 2025",
+              end: "May 2, 2025",
+              kind: "trip",
+              role: "Visiting Friends",
+              cities: ["Washington, D.C."],
+              note: "Visited friends Eric Li, Jack LeFavour, and Jared Rutherford across Washington, D.C. and Northern Virginia.",
+            },
+            {
+              start: "Oct 23, 2024",
+              end: "Oct 26, 2024",
+              kind: "trip",
+              role: "Family Trip",
+              cities: ["Washington, D.C."],
+              note: "Family trip exploring the National Mall, museums, and monuments in Washington, D.C.",
+            },
+          ],
+        },
+        {
+          name: "Virginia",
+          visits: [
+            {
+              start: "Apr 27, 2025",
+              end: "May 2, 2025",
+              kind: "trip",
+              role: "Visiting Friends",
+              cities: ["Arlington"], // 可根据实际见面的具体城市补充或修改
+              note: "Caught up with friends Eric Li, Jack LeFavour, and Jared Rutherford in Northern Virginia alongside Washington, D.C.",
+            },
+            {
+              start: "Oct 23, 2024",
+              end: "Oct 26, 2024",
+              kind: "trip",
+              role: "Family Trip",
+              cities: ["Arlington"], // 可根据实际去的城市修改，如 Alexandria / Fairfax / Shenandoah 等
+              note: "Family trip across Northern Virginia alongside Washington, D.C.",
+            },
+          ],
+        },
+        {
+          name: "Rhode Island",
+          visits: [
+            {
+              start: "Jan 13, 2024",
+              end: "Jan 13, 2024",
+              kind: "trip",
+              role: "Day Trip",
+              cities: ["Providence"],
+              note: "Day trip to Providence, Rhode Island.",
+            },
+          ],
+        },
+        {
+          name: "Nevada",
+          visits: [
+            {
+              start: "Dec 26, 2023",
+              end: "Dec 29, 2023",
+              kind: "trip",
+              role: "Family Trip",
+              cities: ["Las Vegas"],
+              note: "Family trip to Las Vegas exploring the Strip, casinos, and entertainment.",
+            },
+          ],
+        },
+        {
+          name: "Washington",
+          visits: [
+            {
+              start: "Oct 1, 2023",
+              end: "Oct 6, 2023",
+              kind: "trip",
+              role: "Remote Work & Travel",
+              cities: ["Seattle"],
+              note: "Worked remotely from Seattle while exploring the city and Pacific Northwest.",
+            },
+          ],
+        },
+        {
+          name: "Massachusetts",
+          visits: [
+            {
+              start: "Oct 14, 2022",
+              end: "Oct 16, 2022",
+              kind: "trip",
+              role: "Travel",
+              cities: ["Boston"],
+              note: "Weekend trip to Boston with Thomas Liu Shao.",
+            },
+          ],
+        },
+        {
+          name: "Oklahoma",
+          visits: [
+            {
+              start: "Mar 22, 2019",
+              end: "Mar 24, 2019",
+              kind: "trip",
+              role: "Family Trip & Sports",
+              cities: ["Tulsa"],
+              note: "Family trip to Tulsa to watch the NCAA Tournament Round of 64.",
+            },
+          ],
+        },
+        {
+          name: "Arkansas",
+          visits: [
+            {
+              start: "May 7, 2021",
+              end: "May 9, 2021",
+              kind: "trip",
+              role: "Family Milestone",
+              cities: ["Fayetteville", "Bentonville"],
+              note: "Returned to Northwest Arkansas to attend my sister's graduation ceremony at the University of Arkansas and visit Bentonville.",
+            },
+            {
+              start: "May 11, 2018",
+              end: "May 13, 2018",
+              kind: "trip",
+              role: "Family Milestone",
+              cities: ["Fayetteville"],
+              note: "Attended my brother's graduation ceremony at the University of Arkansas.",
+            },
+            {
+              start: "Jul 29, 2016",
+              end: "Jul 31, 2016",
+              kind: "trip",
+              role: "Family Visit",
+              cities: ["Fayetteville"],
+              note: "Visited my brother while he was studying at the University of Arkansas and spent time together.",
             },
           ],
         },
