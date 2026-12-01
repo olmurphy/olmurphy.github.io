@@ -31,7 +31,11 @@ const { content } = Astro.props;
   import * as topojson from "topojson-client";
   import worldAtlas from "world-atlas/countries-110m.json";
   import usAtlas from "us-atlas/states-10m.json";
-  import type { CountryVisit, PlacesContent } from "@data/en/places";
+  import type {
+    CountryVisit,
+    PlacesContent,
+    SubdivisionVisit,
+  } from "@data/en/places";
   import {
     buildWorldCountryIndex,
     escapeHtml,
@@ -52,7 +56,6 @@ const { content } = Astro.props;
       content.countries.map((c) => [normalizeIso(c.isoNumeric), c]),
     );
 
-    // Convert bundled TopoJSON -> GeoJSON
     const worldGeo = topojson.feature(
       worldAtlas as unknown as Parameters<typeof topojson.feature>[0],
       (worldAtlas as any).objects.countries,
@@ -63,7 +66,6 @@ const { content } = Astro.props;
       (usAtlas as any).objects.states,
     ) as unknown as GeoJSON.FeatureCollection;
 
-    // 获取当前语言（从 <html lang="zh-Hans"> 判断）
     const currentLang: "en" | "zh" = document.documentElement.lang.startsWith(
       "zh",
     )
@@ -75,17 +77,13 @@ const { content } = Astro.props;
       visitedByIso,
       currentLang,
     );
-    const countryNameByIso = new Map(
-      allWorldCountries.map((c) => [c.iso, c.name]),
-    );
     const subGeoCache = new Map<string, GeoJSON.FeatureCollection>();
 
-    // Explorer State
+    // Single Source of Truth
     let activeCountryIso: string | null = null;
     let activeSubdivision: string | null = null;
     let dropdownHighlightIdx = -1;
 
-    // Map Dimensions & D3 Layers
     const width = 800;
     const height = 440;
     const padding = 24;
@@ -109,7 +107,6 @@ const { content } = Astro.props;
 
     svg.call(zoom);
 
-    // DOM Elements
     const canvasWrap = document.getElementById("canvas-wrap")!;
     const tooltip = document.getElementById("map-tooltip")!;
     const crumbWorld = document.getElementById("crumb-world")!;
@@ -200,6 +197,61 @@ const { content } = Astro.props;
       dropdownHighlightIdx = -1;
     }
 
+    /**
+     * 按需构建单个选中州/省的时间线卡片（O(1) DOM 节点）
+     */
+    function buildSingleSubdivisionCard(sub: SubdivisionVisit): string {
+      const displayTitle = getSubdivisionDisplayName(sub);
+      const meta = getSubdivisionSummaryMeta(sub, content.presentLabel);
+      const countLabel = getVisitCountLabel(meta, content);
+
+      const badgeHtml = countLabel
+        ? `<span class="visit-count-badge${meta.hasCurrent ? " current" : ""}">${escapeHtml(countLabel)}</span>`
+        : "";
+
+      const timelineEntriesHtml = sub.visits
+        .map((visit) => {
+          const dotClass = visit.isCurrent
+            ? "is-current"
+            : visit.kind === "stay"
+              ? "is-stay"
+              : "is-trip";
+          const rangeLabel = formatVisitRange(visit, content.presentLabel);
+          const roleTag = visit.role
+            ? `<span class="role-tag">${escapeHtml(visit.role)}</span>`
+            : "";
+          const cityTags = (visit.cities ?? [])
+            .map((city) => `<span class="city-tag">${escapeHtml(city)}</span>`)
+            .join("");
+
+          const noteHtml = visit.note
+            ? `<p class="visit-note">${escapeHtml(visit.note)}</p>`
+            : `<p class="visit-note placeholder">Visited ${escapeHtml(displayTitle)}.</p>`;
+
+          return `<div class="visit-entry ${dotClass}">
+            <div class="visit-meta-row">
+              <span class="visit-date">${escapeHtml(rangeLabel)}</span>
+              ${roleTag}${cityTags}
+            </div>
+            ${noteHtml}
+          </div>`;
+        })
+        .join("");
+
+      return `<article class="region-card" data-card-sub="${escapeHtml(sub.name)}">
+        <div class="region-card-head">
+          <div class="region-title-left">
+            <span class="region-name">${escapeHtml(displayTitle)}</span>
+            ${badgeHtml}
+          </div>
+          ${meta.spanText ? `<span class="region-span">${escapeHtml(meta.spanText)}</span>` : ""}
+        </div>
+        <div class="visit-timeline${sub.visits.length <= 1 ? " single" : ""}">
+          ${timelineEntriesHtml}
+        </div>
+      </article>`;
+    }
+
     function renderVisitedInspector(country: CountryVisit) {
       inspector.hidden = false;
       inspectorTitle.textContent = country.name;
@@ -208,78 +260,33 @@ const { content } = Astro.props;
       inspectorMeta.textContent = country.period ?? "";
       inspectorSummary.textContent = country.summary;
 
-      subFilterBar.hidden = false;
-      const allActive = !activeSubdivision;
-      let pillsHtml = `<button type="button" class="sub-pill${allActive ? " active" : ""}" data-sub-filter="">${escapeHtml(content.allSubdivisionsLabel)} (${country.subdivisions.length})</button>`;
-
-      for (const sub of country.subdivisions) {
-        const isSelected =
-          activeSubdivision !== null &&
-          activeSubdivision.toLowerCase() === sub.name.toLowerCase();
-        const vCount = sub.visits.length;
-        const label = getSubdivisionDisplayName(sub);
-        pillsHtml += `<button type="button" class="sub-pill${isSelected ? " active" : ""}" data-sub-filter="${escapeHtml(sub.name)}">${escapeHtml(label)}${vCount > 1 ? ` (${vCount})` : ""}</button>`;
-      }
-      subFilterBar.innerHTML = pillsHtml;
-
-      regionCards.innerHTML = country.subdivisions
+      // 1. 仅展示国家下的州/省可点击 Tiles（默认全不选中）
+      subFilterBar.hidden = country.subdivisions.length === 0;
+      subFilterBar.innerHTML = country.subdivisions
         .map((sub) => {
           const isSelected =
             activeSubdivision !== null &&
             activeSubdivision.toLowerCase() === sub.name.toLowerCase();
-          const displayTitle = getSubdivisionDisplayName(sub);
-          const meta = getSubdivisionSummaryMeta(sub, content.presentLabel);
-          const countLabel = getVisitCountLabel(meta, content);
-
-          const badgeHtml = countLabel
-            ? `<span class="visit-count-badge${meta.hasCurrent ? " current" : ""}">${escapeHtml(countLabel)}</span>`
-            : "";
-
-          const timelineEntriesHtml = sub.visits
-            .map((visit) => {
-              const dotClass = visit.isCurrent
-                ? "is-current"
-                : visit.kind === "stay"
-                  ? "is-stay"
-                  : "is-trip";
-              const rangeLabel = formatVisitRange(visit, content.presentLabel);
-              const roleTag = visit.role
-                ? `<span class="role-tag">${escapeHtml(visit.role)}</span>`
-                : "";
-              const cityTags = (visit.cities ?? [])
-                .map(
-                  (city) => `<span class="city-tag">${escapeHtml(city)}</span>`,
-                )
-                .join("");
-
-              const noteHtml = visit.note
-                ? `<p class="visit-note">${escapeHtml(visit.note)}</p>`
-                : `<p class="visit-note placeholder">Visited ${escapeHtml(displayTitle)}.</p>`;
-
-              return `<div class="visit-entry ${dotClass}">
-                <div class="visit-meta-row">
-                  <span class="visit-date">${escapeHtml(rangeLabel)}</span>
-                  ${roleTag}${cityTags}
-                </div>
-                ${noteHtml}
-              </div>`;
-            })
-            .join("");
-
-          return `<article class="region-card${isSelected ? " active" : ""}" data-card-sub="${escapeHtml(sub.name)}">
-            <div class="region-card-head">
-              <div class="region-title-left">
-                <span class="region-name">${escapeHtml(displayTitle)}</span>
-                ${badgeHtml}
-              </div>
-              ${meta.spanText ? `<span class="region-span">${escapeHtml(meta.spanText)}</span>` : ""}
-            </div>
-            <div class="visit-timeline${sub.visits.length <= 1 ? " single" : ""}">
-              ${timelineEntriesHtml}
-            </div>
-          </article>`;
+          const vCount = sub.visits.length;
+          const label = getSubdivisionDisplayName(sub);
+          return `<button type="button" class="sub-pill${isSelected ? " active" : ""}" aria-pressed="${isSelected}" data-sub-filter="${escapeHtml(sub.name)}">${escapeHtml(label)}${vCount > 1 ? ` (${vCount})` : ""}</button>`;
         })
         .join("");
+
+      // 2. 仅当用户选中了具体州/省时，渲染该州/省的详情卡片
+      const selectedSub = activeSubdivision
+        ? country.subdivisions.find(
+            (s) => s.name.toLowerCase() === activeSubdivision!.toLowerCase(),
+          )
+        : undefined;
+
+      if (selectedSub) {
+        regionCards.hidden = false;
+        regionCards.innerHTML = buildSingleSubdivisionCard(selectedSub);
+      } else {
+        regionCards.hidden = true;
+        regionCards.innerHTML = "";
+      }
     }
 
     function renderUnvisitedInspector(entry: WorldCountryOption) {
@@ -290,6 +297,8 @@ const { content } = Astro.props;
       inspectorMeta.textContent = "";
       inspectorSummary.textContent = content.unvisitedNote;
       subFilterBar.hidden = true;
+      subFilterBar.innerHTML = "";
+      regionCards.hidden = true;
       regionCards.innerHTML = "";
     }
 
@@ -303,6 +312,20 @@ const { content } = Astro.props;
           );
           return rawName.toLowerCase() === activeSubdivision.toLowerCase();
         });
+    }
+
+    function toggleSubdivisionSelection(subName: string) {
+      if (!activeCountryIso) return;
+      const visitedObj = visitedByIso.get(activeCountryIso);
+      if (!visitedObj) return;
+
+      const isAlreadySelected =
+        activeSubdivision !== null &&
+        activeSubdivision.toLowerCase() === subName.toLowerCase();
+
+      activeSubdivision = isAlreadySelected ? null : subName;
+      highlightSubdivisionOnMap();
+      renderVisitedInspector(visitedObj);
     }
 
     async function loadSubdivisions(
@@ -417,12 +440,7 @@ const { content } = Astro.props;
             d.properties?.name ?? d.properties?.NAME ?? "",
           );
           if (visitedSubMap.has(rawName.toLowerCase())) {
-            activeSubdivision =
-              activeSubdivision?.toLowerCase() === rawName.toLowerCase()
-                ? null
-                : rawName;
-            highlightSubdivisionOnMap();
-            renderVisitedInspector(country);
+            toggleSubdivisionSelection(rawName);
           }
         });
     }
@@ -441,8 +459,8 @@ const { content } = Astro.props;
       crumbCountry.textContent = entry.name;
 
       countriesLayer
-        .selectAll<SVGPathElement, GeoJSON.Feature>("path.country")
-        .classed("inspected", (d) => normalizeIso(d.id) === entry.iso);
+        .selectAll<SVGPathElement, any>("path.country")
+        .classed("inspected", (d) => normalizeIso(d.id ?? "") === entry.iso);
 
       const bounds = worldPath.bounds(entry.feature as any);
       const dx = bounds[1][0] - bounds[0][0];
@@ -479,6 +497,8 @@ const { content } = Astro.props;
       crumbSep.hidden = true;
       crumbCountry.hidden = true;
       inspector.hidden = true;
+      regionCards.hidden = true;
+      regionCards.innerHTML = "";
 
       syncQuickJumps();
       svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity);
@@ -519,17 +539,14 @@ const { content } = Astro.props;
       .data(worldGeo.features)
       .join("path")
       .attr("d", worldPath as any)
-      .attr("class", (d) =>
-        visitedByIso.has(normalizeIso(d.id)) ? "country visited" : "country",
-      )
-      .on("mousemove", (event: MouseEvent, d) => {
-        const id = normalizeIso(d.id);
+      .attr("class", (d: any) => {
+        const id = normalizeIso(d.id ?? "");
+        return visitedByIso.has(id) ? "country visited" : "country";
+      })
+      .on("mousemove", (event: MouseEvent, d: any) => {
+        const id = normalizeIso(d.id ?? "");
         const visited = visitedByIso.get(id);
-        const name =
-          visited?.name ??
-          countryNameByIso.get(id) ??
-          (d.properties as any)?.name ??
-          "";
+        const name = visited ? visited.name : String(d.properties?.name ?? "");
         if (name) {
           showTooltip(
             event,
@@ -538,9 +555,9 @@ const { content } = Astro.props;
         }
       })
       .on("mouseleave", hideTooltip)
-      .on("click", (event: MouseEvent, d) => {
+      .on("click", (event: MouseEvent, d: any) => {
         event.stopPropagation();
-        const id = normalizeIso(d.id);
+        const id = normalizeIso(d.id ?? "");
         const visited = visitedByIso.get(id);
         if (visited) {
           searchInput.value = visited.name;
@@ -549,10 +566,11 @@ const { content } = Astro.props;
         }
       });
 
-    // Event Listeners: Search Combobox
-    searchInput.addEventListener("focus", () =>
-      renderDropdown(searchInput.value),
-    );
+    // Event Delegation: Search Box
+    searchInput.addEventListener("focus", () => {
+      renderDropdown(searchInput.value);
+    });
+
     searchInput.addEventListener("input", () => {
       searchClear.hidden = searchInput.value.length === 0;
       renderDropdown(searchInput.value);
@@ -618,75 +636,53 @@ const { content } = Astro.props;
       }
     });
 
-    // Event Listeners: Quick Jump Chips
+    // Event Delegation: Quick Jumps
     quickJumpsEl.addEventListener("click", (e) => {
       const chip = (e.target as HTMLElement).closest<HTMLButtonElement>(
         ".jump-chip",
       );
-      const target = chip?.dataset.jump;
-      if (!target) return;
-
-      if (target === "world") {
+      if (!chip?.dataset.jump) return;
+      if (chip.dataset.jump === "world") {
         searchInput.value = "";
         searchClear.hidden = true;
         resetToWorld();
       } else {
-        selectCountryByIso(target, null, false);
+        selectCountryByIso(chip.dataset.jump, null, false);
       }
     });
 
-    // Event Listeners: Inspector Filter Pills & Cards
+    // Event Delegation: Subdivision Tiles (Single Selection Toggle)
     subFilterBar.addEventListener("click", (e) => {
       const pill = (e.target as HTMLElement).closest<HTMLButtonElement>(
         ".sub-pill",
       );
-      if (!pill || !activeCountryIso) return;
-      activeSubdivision = pill.dataset.subFilter || null;
-      highlightSubdivisionOnMap();
-      const visitedObj = visitedByIso.get(activeCountryIso);
-      if (visitedObj) renderVisitedInspector(visitedObj);
+      const subName = pill?.dataset.subFilter;
+      if (subName) {
+        toggleSubdivisionSelection(subName);
+      }
     });
 
-    regionCards.addEventListener("click", (e) => {
-      const card = (e.target as HTMLElement).closest<HTMLElement>(
-        ".region-card",
-      );
-      const subName = card?.dataset.cardSub;
-      if (!subName || !activeCountryIso) return;
-
-      activeSubdivision =
-        activeSubdivision?.toLowerCase() === subName.toLowerCase()
-          ? null
-          : subName;
-      highlightSubdivisionOnMap();
-      const visitedObj = visitedByIso.get(activeCountryIso);
-      if (visitedObj) renderVisitedInspector(visitedObj);
-    });
-
-    // Event Listeners: Browsable Directory
+    // Event Delegation: Bottom Directory Sync
     document
       .getElementById("directory-list")
       ?.addEventListener("click", (e) => {
-        const subBtn = (e.target as HTMLElement).closest<HTMLElement>(
-          "[data-dir-sub]",
-        );
-        if (subBtn?.dataset.dirIso && subBtn.dataset.dirSub) {
+        const target = e.target as HTMLElement;
+        const subBtn = target.closest<HTMLElement>("[data-dir-sub]");
+        if (subBtn?.dataset.dirIso) {
           selectCountryByIso(
             subBtn.dataset.dirIso,
-            subBtn.dataset.dirSub,
+            subBtn.dataset.dirSub ?? null,
             true,
           );
           return;
         }
-        const countryBtn = (e.target as HTMLElement).closest<HTMLElement>(
-          "[data-dir-iso]",
-        );
+        const countryBtn = target.closest<HTMLElement>("[data-dir-iso]");
         if (countryBtn?.dataset.dirIso) {
           selectCountryByIso(countryBtn.dataset.dirIso, null, true);
         }
       });
 
-    // Event Listeners: Map Toolbar
+    // Toolbar Zoom & Breadcrumb Controls
     crumbWorld.addEventListener("click", () => {
       searchInput.value = "";
       searchClear.hidden = true;

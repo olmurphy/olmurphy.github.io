@@ -1,3 +1,7 @@
+---
+// src/components/sections/places/RegionInspector.astro
+---
+
 <section class="inspector" id="inspector" hidden aria-live="polite">
   <div class="inspector-top">
     <div class="inspector-title-group">
@@ -10,7 +14,7 @@
   <p class="inspector-summary" id="inspector-summary"></p>
 
   <div class="sub-filter-bar" id="sub-filter-bar" hidden></div>
-  <div class="region-cards" id="region-cards"></div>
+  <div class="region-cards" id="region-cards" hidden></div>
 </section>
 
 <style>
@@ -35,12 +39,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .inspector {
-      animation: none;
     }
   }
 
@@ -96,17 +94,18 @@
 
   .inspector-summary {
     font-size: 0.96rem;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     color: var(--color-text);
+  }
+
+  .inspector-summary:last-child {
+    margin-bottom: 0;
   }
 
   .sub-filter-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--color-border);
+    gap: 8px;
     font-family: var(--font-sans);
   }
 
@@ -115,9 +114,9 @@
     border: 1px solid var(--color-border);
     color: var(--color-text-muted);
     border-radius: var(--radius-pill);
-    padding: 3px 11px;
+    padding: 4px 12px;
     font-family: var(--font-sans);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     cursor: pointer;
     transition:
       color var(--transition-fast),
@@ -137,33 +136,25 @@
     font-weight: 600;
   }
 
+  /* 仅在选中某个州/省并显示详情卡片时，展示顶部分隔线 */
   .region-cards {
     display: grid;
     gap: 14px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
   }
 
   :global(.region-card) {
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-card);
     padding: 16px 18px;
-    background: var(--color-bg);
-    cursor: pointer;
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
-  }
-
-  :global(.region-card:hover) {
-    border-color: var(--color-accent);
-  }
-
-  :global(.region-card.active) {
-    border-color: var(--color-accent);
     background: color-mix(
       in srgb,
-      var(--color-accent-soft) 35%,
+      var(--color-accent-soft) 30%,
       var(--color-bg)
     );
+    animation: fadeIn 0.18s ease;
   }
 
   :global(.region-card-head) {
@@ -261,10 +252,6 @@
 
   :global(.visit-entry.is-stay::before) {
     background: var(--color-accent);
-  }
-
-  :global(.visit-entry.is-trip::before) {
-    background: var(--color-bg);
   }
 
   :global(.visit-meta-row) {
