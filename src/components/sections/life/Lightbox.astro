@@ -1,43 +1,50 @@
 ---
-import { getLocaleFromPath } from "@i18n/utils";
+import type { LifeContent } from "@data/en/life";
 
-const lang = getLocaleFromPath(Astro.url.pathname);
+interface Props {
+  content: LifeContent;
+}
+
+const { content } = Astro.props;
 ---
 
 <div
   class="lightbox"
-  id="lightbox"
+  id="life-lb"
   role="dialog"
   aria-modal="true"
-  aria-label={lang === "en" ? "Photo viewer" : "照片浏览器"}
+  aria-label={content.viewerAria}
   hidden
 >
   <button
     type="button"
-    class="lb-close"
-    id="lb-close"
-    aria-label={lang === "en" ? "Close photo" : "关闭照片"}
+    class="lb-btn"
+    id="life-lb-close"
+    aria-label={content.closeViewerAria}
   >
     ×
   </button>
-
   <button
     type="button"
-    class="lb-nav lb-prev"
-    id="lb-prev"
-    aria-label={lang === "en" ? "Previous photo" : "上一张照片"}
+    class="lb-btn"
+    id="life-lb-prev"
+    aria-label={content.prevPhotoAria}
   >
     ‹
   </button>
-
-  <img id="lb-img" src="" alt="" />
-  <div class="lb-cap" id="lb-cap"></div>
-
+  <div class="stage" id="life-lb-stage"></div>
+  <div class="lb-text">
+    <div id="life-lb-cap"></div>
+    <small id="life-lb-meta"></small>
+    <button type="button" class="lb-year-chip" id="life-lb-year">
+      {content.viewSameYearLabel}
+    </button>
+  </div>
   <button
     type="button"
-    class="lb-nav lb-next"
-    id="lb-next"
-    aria-label={lang === "en" ? "Next photo" : "下一张照片"}
+    class="lb-btn"
+    id="life-lb-next"
+    aria-label={content.nextPhotoAria}
   >
     ›
   </button>
@@ -52,90 +59,131 @@ const lang = getLocaleFromPath(Astro.url.pathname);
     position: fixed;
     inset: 0;
     z-index: 50;
-    padding: 24px 56px;
-    cursor: zoom-out;
-    background: rgba(10, 12, 14, 0.88);
+    background: rgba(10, 12, 14, 0.94);
+    color: #e6e8ea;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    padding: 52px 56px 20px;
   }
 
-  .lightbox img {
-    max-width: min(92vw, 1100px);
-    max-height: 78vh;
+  .stage {
+    position: relative;
+    width: min(1000px, 100%);
+    height: 68vh;
     border-radius: 6px;
-    cursor: default;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .lb-cap {
-    color: #e6e8ea;
-    margin-top: 14px;
+  :global(.lightbox .stage img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  :global(.lightbox .ph) {
+    color: #aab2bc;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
     text-align: center;
-    font-size: 0.95rem;
-    max-width: 640px;
-    cursor: default;
+    padding: 16px;
   }
 
-  .lb-close,
-  .lb-nav {
+  .lb-text {
+    text-align: center;
+    margin-top: 12px;
+    max-width: 640px;
+  }
+
+  :global(.lightbox .lb-text a) {
+    color: #7fb2e5;
+    border-bottom: 1px solid transparent;
+  }
+
+  :global(.lightbox .lb-text a:hover) {
+    border-bottom-color: #7fb2e5;
+  }
+
+  .lb-text small {
+    display: block;
+    font: 0.8rem var(--font-sans);
+    color: #aab2bc;
+    margin-top: 3px;
+  }
+
+  .lb-year-chip {
+    background: none;
+    border: 1px solid #555c66;
+    color: #e6e8ea;
+    border-radius: var(--radius-pill);
+    padding: 3px 12px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    margin-top: 8px;
+    cursor: pointer;
+    transition:
+      border-color var(--transition-fast),
+      background-color var(--transition-fast);
+  }
+
+  .lb-year-chip:hover {
+    border-color: #e6e8ea;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .lb-btn {
     position: absolute;
     background: none;
-    border: none;
+    border: 0;
     color: #e6e8ea;
+    font-size: 2.2rem;
+    line-height: 1;
+    padding: 10px;
     cursor: pointer;
-    opacity: 0.78;
+    opacity: 0.82;
     transition: opacity var(--transition-fast);
   }
 
-  .lb-close:hover,
-  .lb-nav:hover,
-  .lb-close:focus-visible,
-  .lb-nav:focus-visible {
+  .lb-btn:hover,
+  .lb-btn:focus-visible {
     opacity: 1;
   }
 
-  .lb-close {
-    top: 14px;
-    right: 18px;
-    font-size: 1.8rem;
-    line-height: 1;
-    padding: 4px 8px;
+  .lb-btn:focus-visible,
+  .lb-year-chip:focus-visible,
+  :global(.lightbox .lb-text a:focus-visible) {
+    outline: 2px solid #7fb2e5;
+    outline-offset: 2px;
   }
 
-  .lb-nav {
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 2.4rem;
-    line-height: 1;
-    padding: 12px 14px;
-    user-select: none;
+  #life-lb-close {
+    top: 8px;
+    right: 12px;
   }
 
-  .lb-prev {
-    left: 10px;
+  #life-lb-prev {
+    left: 4px;
+    top: 42%;
   }
 
-  .lb-next {
-    right: 10px;
+  #life-lb-next {
+    right: 4px;
+    top: 42%;
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     .lightbox {
-      padding: 24px 16px;
+      padding: 52px 8px 16px;
     }
 
-    .lb-nav {
-      font-size: 2rem;
-      padding: 8px 10px;
-    }
-
-    .lb-prev {
-      left: 4px;
-    }
-
-    .lb-next {
-      right: 4px;
+    #life-lb-prev,
+    #life-lb-next {
+      top: auto;
+      bottom: 6px;
     }
   }
 </style>

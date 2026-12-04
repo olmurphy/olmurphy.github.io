@@ -1,0 +1,632 @@
+---
+import type { LifeContent } from "@data/en/life";
+import YearBar from "./YearBar.astro";
+import GalleryToolbar from "./GalleryToolbar.astro";
+import GalleryFeed from "./GalleryFeed.astro";
+import Lightbox from "./Lightbox.astro";
+
+interface Props {
+  content: LifeContent;
+}
+
+const { content } = Astro.props;
+---
+
+<div class="life-explorer" id="life-explorer">
+  <YearBar content={content} />
+  <GalleryToolbar content={content} />
+  <GalleryFeed content={content} />
+  <Lightbox content={content} />
+</div>
+
+<style>
+  :global(.life-explorer .chip) {
+    background: none;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    border-radius: var(--radius-pill);
+    padding: 3px 12px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--transition-fast),
+      border-color var(--transition-fast),
+      background-color var(--transition-fast);
+  }
+
+  :global(.life-explorer .chip:hover) {
+    color: var(--color-text);
+    border-color: var(--color-text-muted);
+  }
+
+  :global(.life-explorer .chip[aria-pressed="true"]) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  :global(.life-explorer .chip:focus-visible),
+  :global(.life-explorer .thumb:focus-visible),
+  :global(.life-explorer .album:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+</style>
+
+<script
+  type="application/json"
+  id="life-explorer-data"
+  set:html={JSON.stringify(content)}
+/>
+<script>
+  import type { LifeContent, LifePhoto } from "@data/en/life";
+  import {
+    GALLERY_PAGE_SIZE,
+    GALLERY_PREVIEW_LIMIT,
+    buildYearIndex,
+    escapeHtml,
+    filterPhotos,
+    formatAlbumSummary,
+    formatPhotoDate,
+    formatShowMore,
+    formatStatusSummary,
+    formatViewAllInYear,
+    formatYearSummary,
+    getYearOf,
+    uniqueValues,
+  } from "@lib/life/gallery";
+
+  const dataEl = document.getElementById("life-explorer-data");
+  if (dataEl?.textContent) {
+    const content: LifeContent = JSON.parse(dataEl.textContent);
+    const allPhotos = content.photos;
+
+    interface GalleryState {
+      year: "all" | number;
+      view: "time" | "albums";
+      cat: string;
+      city: string;
+      dense: boolean;
+      shown: Record<number, number>;
+    }
+
+    const state: GalleryState = {
+      year: "all",
+      view: "time",
+      cat: "all",
+      city: "all",
+      dense: false,
+      shown: {},
+    };
+
+    const explorerRoot = document.getElementById("life-explorer")!;
+    const siteHeader = document.getElementById("site-header");
+    const yearBar = document.getElementById("life-year-bar")!;
+    const yearsContainer = document.getElementById("life-years")!;
+    const catSelect = document.getElementById("life-cat") as HTMLSelectElement;
+    const citySelect = document.getElementById(
+      "life-city",
+    ) as HTMLSelectElement;
+    const denseBtn = document.getElementById("life-dense") as HTMLButtonElement;
+    const randomBtn = document.getElementById(
+      "life-random",
+    ) as HTMLButtonElement;
+    const statusEl = document.getElementById("life-status")!;
+    const contentRoot = document.getElementById("life-content")!;
+
+    // Keep sticky year bar positioned cleanly directly below #site-header
+    function syncHeaderOffset(): void {
+      if (!siteHeader) return;
+      explorerRoot.style.setProperty(
+        "--sticky-bar-top",
+        `${siteHeader.offsetHeight}px`,
+      );
+    }
+    syncHeaderOffset();
+    if (siteHeader && "ResizeObserver" in window) {
+      new ResizeObserver(syncHeaderOffset).observe(siteHeader);
+    }
+
+    // Track current lightbox scope (populated on every render so clicks resolve in O(1))
+    let currentScopePhotos: LifePhoto[] = [...allPhotos];
+
+    function saveHash(): void {
+      const hash = state.year === "all" ? "" : `#${state.year}`;
+      try {
+        history.replaceState(
+          null,
+          "",
+          hash || location.pathname + location.search,
+        );
+      } catch {}
+    }
+
+    function go(year: "all" | number, shouldScroll = true): void {
+      state.year = year;
+      state.view = "time";
+      state.shown = {};
+      render();
+      saveHash();
+
+      if (shouldScroll) {
+        const headerH = siteHeader?.offsetHeight ?? 56;
+        const barH = yearBar.offsetHeight || 48;
+        const top =
+          statusEl.getBoundingClientRect().top +
+          window.scrollY -
+          headerH -
+          barH -
+          12;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      }
+    }
+
+    function renderYearBar(filteredList: readonly LifePhoto[]): void {
+      const buckets = buildYearIndex(filteredList);
+      let html = `<button type="button" class="chip" data-year="all" aria-pressed="${state.year === "all"}">${escapeHtml(content.allYearsLabel)} ${filteredList.length}</button>`;
+
+      for (const bucket of buckets) {
+        const isPressed = state.year === bucket.year;
+        html += `<button type="button" class="chip" data-year="${bucket.year}" aria-pressed="${isPressed}">${bucket.year} · ${bucket.photos.length}</button>`;
+      }
+      yearsContainer.innerHTML = html;
+    }
+
+    function buildPhotoCardHtml(photo: LifePhoto, scopeIdx: number): string {
+      const alt = escapeHtml(photo.alt || photo.caption);
+      const caption = escapeHtml(photo.caption);
+      const src = escapeHtml(photo.src);
+      const meta = `${escapeHtml(photo.city)} · ${escapeHtml(formatPhotoDate(photo, content))}`;
+      const errorMsg = `${escapeHtml(content.loadErrorPrefix)}${caption}`;
+      const openAria = `${escapeHtml(content.openPhotoPrefix)}${caption}`;
+
+      return `<figure class="photo">
+        <button type="button" class="thumb" data-photo-idx="${scopeIdx}" aria-label="${openAria}">
+          <img src="${src}" alt="${alt}" data-err="${errorMsg}" loading="lazy" decoding="async" onerror="const s=document.createElement('span');s.className='ph';s.textContent=this.dataset.err||'';this.replaceWith(s);" />
+        </button>
+        <figcaption>
+          <span class="cap">${caption}</span>
+          <span class="meta">${meta}</span>
+        </figcaption>
+      </figure>`;
+    }
+
+    function renderYearSections(filteredList: readonly LifePhoto[]): void {
+      const scope =
+        state.year === "all"
+          ? filteredList
+          : filteredList.filter((p) => getYearOf(p) === state.year);
+
+      currentScopePhotos = [...scope];
+      const buckets = buildYearIndex(scope);
+      let globalIdx = 0;
+
+      let html = buckets
+        .map((bucket) => {
+          const limit =
+            state.year === "all"
+              ? GALLERY_PREVIEW_LIMIT[state.dense ? "dense" : "normal"]
+              : (state.shown[bucket.year] ?? GALLERY_PAGE_SIZE);
+
+          const visible = bucket.photos.slice(0, limit);
+          const cardsHtml = visible
+            .map((photo) => buildPhotoCardHtml(photo, globalIdx++))
+            .join("");
+
+          // Advance globalIdx for unrendered items so multi-year scope indices remain exact
+          globalIdx += bucket.photos.length - visible.length;
+
+          const rest = bucket.photos.length - limit;
+          const moreBtnHtml =
+            rest > 0
+              ? `<button type="button" class="chip more" data-more-year="${bucket.year}">${escapeHtml(
+                  state.year === "all"
+                    ? formatViewAllInYear(
+                        bucket.year,
+                        bucket.photos.length,
+                        content,
+                      )
+                    : formatShowMore(
+                        Math.min(GALLERY_PAGE_SIZE, rest),
+                        content,
+                      ),
+                )}</button>`
+              : "";
+
+          return `<section class="year-sec" data-year="${bucket.year}">
+            <div class="year-title">
+              <h2>${bucket.year}${escapeHtml(content.yearHeadingSuffix)}</h2>
+              <span class="meta">${escapeHtml(formatYearSummary(bucket.photos.length, bucket.cities.length, content))}</span>
+            </div>
+            <div class="grid">${cardsHtml}</div>
+            ${moreBtnHtml}
+          </section>`;
+        })
+        .join("");
+
+      if (state.year !== "all") {
+        const allBuckets = buildYearIndex(filteredList);
+        const idx = allBuckets.findIndex((b) => b.year === state.year);
+        const prevY = idx > 0 ? allBuckets[idx - 1]?.year : undefined;
+        const nextY =
+          idx >= 0 && idx < allBuckets.length - 1
+            ? allBuckets[idx + 1]?.year
+            : undefined;
+
+        if (prevY !== undefined || nextY !== undefined) {
+          const prevHtml =
+            prevY !== undefined
+              ? `<button type="button" class="chip" data-go-year="${prevY}">← ${prevY}${escapeHtml(content.yearSuffix)}</button>`
+              : `<span></span>`;
+          const nextHtml =
+            nextY !== undefined
+              ? `<button type="button" class="chip" data-go-year="${nextY}">${nextY}${escapeHtml(content.yearSuffix)} →</button>`
+              : `<span></span>`;
+          html += `<div class="pager">${prevHtml}${nextHtml}</div>`;
+        }
+      }
+
+      contentRoot.innerHTML = html;
+    }
+
+    function renderAlbumsView(filteredList: readonly LifePhoto[]): void {
+      currentScopePhotos = [...filteredList];
+      const buckets = buildYearIndex(filteredList);
+
+      const cardsHtml = buckets
+        .map((bucket) => {
+          const covers = bucket.photos.slice(0, 3);
+          const mosaicCells = covers
+            .map((photo) => {
+              const alt = escapeHtml(photo.alt || photo.caption);
+              const caption = escapeHtml(photo.caption);
+              const errorMsg = `${escapeHtml(content.loadErrorPrefix)}${caption}`;
+              return `<div>
+                <img src="${escapeHtml(photo.src)}" alt="${alt}" data-err="${errorMsg}" loading="lazy" decoding="async" onerror="const s=document.createElement('span');s.className='ph';s.textContent=this.dataset.err||'';this.replaceWith(s);" />
+              </div>`;
+            })
+            .join("");
+
+          return `<button type="button" class="album" data-album-year="${bucket.year}">
+            <div class="mosaic n${covers.length}">${mosaicCells}</div>
+            <strong>${bucket.year}${escapeHtml(content.yearHeadingSuffix)}</strong>
+            <span class="meta">${escapeHtml(formatAlbumSummary(bucket.photos.length, bucket.cities, content))}</span>
+          </button>`;
+        })
+        .join("");
+
+      contentRoot.innerHTML = `<div class="albums">${cardsHtml}</div>`;
+    }
+
+    function render(): void {
+      const filteredList = filterPhotos(allPhotos, state.cat, state.city);
+
+      if (
+        state.year !== "all" &&
+        !filteredList.some((p) => getYearOf(p) === state.year)
+      ) {
+        state.year = "all";
+      }
+
+      contentRoot.className = state.dense
+        ? "gallery-feed dense"
+        : "gallery-feed";
+      renderYearBar(filteredList);
+
+      const count =
+        state.year === "all"
+          ? filteredList.length
+          : filteredList.filter((p) => getYearOf(p) === state.year).length;
+
+      const scopeLabel =
+        state.year === "all"
+          ? content.allYearsLabel
+          : `${state.year}${content.yearSuffix}`;
+      statusEl.textContent = formatStatusSummary(scopeLabel, count, content);
+
+      if (filteredList.length === 0) {
+        currentScopePhotos = [];
+        contentRoot.innerHTML = `<p class="empty">${escapeHtml(content.emptyState)}</p>`;
+      } else if (state.view === "albums") {
+        renderAlbumsView(filteredList);
+      } else {
+        renderYearSections(filteredList);
+      }
+
+      explorerRoot
+        .querySelectorAll<HTMLButtonElement>("[data-view]")
+        .forEach((btn) => {
+          btn.setAttribute(
+            "aria-pressed",
+            String(btn.dataset.view === state.view),
+          );
+        });
+
+      denseBtn.setAttribute("aria-pressed", String(state.dense));
+    }
+
+    function populateFilterSelects(): void {
+      const usedCats = new Set(allPhotos.map((p) => p.category));
+      const catOptions = [
+        `<option value="all">${escapeHtml(content.allCategoriesLabel)}</option>`,
+        ...content.categories
+          .filter((c) => usedCats.has(c.id))
+          .map(
+            (c) =>
+              `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`,
+          ),
+      ];
+      catSelect.innerHTML = catOptions.join("");
+
+      const cityOptions = [
+        `<option value="all">${escapeHtml(content.allCitiesLabel)}</option>`,
+        ...uniqueValues(allPhotos.map((p) => p.city)).map(
+          (city) =>
+            `<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`,
+        ),
+      ];
+      citySelect.innerHTML = cityOptions.join("");
+    }
+
+    /* ---------- Accessible Lightbox ---------- */
+    const lb = document.getElementById("life-lb")!;
+    const lbStage = document.getElementById("life-lb-stage")!;
+    const lbCap = document.getElementById("life-lb-cap")!;
+    const lbMeta = document.getElementById("life-lb-meta")!;
+    const lbClose = document.getElementById("life-lb-close")!;
+    const lbPrev = document.getElementById("life-lb-prev")!;
+    const lbNext = document.getElementById("life-lb-next")!;
+    const lbYear = document.getElementById("life-lb-year")!;
+
+    let lbList: LifePhoto[] = [];
+    let lbIndex = 0;
+    let lastFocus: HTMLElement | null = null;
+
+    function renderLightboxSlide(): void {
+      const photo = lbList[lbIndex];
+      if (!photo) return;
+
+      lbStage.textContent = "";
+      const img = new Image();
+      img.alt = photo.alt || photo.caption;
+      img.decoding = "async";
+      img.onerror = () => {
+        img.remove();
+        const fallback = document.createElement("span");
+        fallback.className = "ph";
+        fallback.textContent = `${content.loadErrorPrefix}${photo.caption}`;
+        lbStage.appendChild(fallback);
+      };
+      img.src = photo.src;
+      lbStage.appendChild(img);
+
+      lbCap.textContent = "";
+      if (photo.link && photo.caption.includes(photo.link.text)) {
+        const parts = photo.caption.split(photo.link.text);
+        const anchor = document.createElement("a");
+        anchor.href = photo.link.href;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = photo.link.text;
+        lbCap.append(
+          parts[0] ?? "",
+          anchor,
+          parts.slice(1).join(photo.link.text),
+        );
+      } else {
+        lbCap.textContent = photo.caption;
+      }
+
+      lbMeta.textContent = `${photo.city} · ${formatPhotoDate(photo, content)} ${lbIndex + 1} / ${lbList.length}`;
+    }
+
+    function openLightbox(list: LifePhoto[], index: number): void {
+      if (index < 0 || index >= list.length) return;
+      lbList = list;
+      lbIndex = index;
+      lastFocus = document.activeElement as HTMLElement | null;
+      lb.hidden = false;
+      document.body.style.overflow = "hidden";
+      renderLightboxSlide();
+      lbClose.focus();
+    }
+
+    function closeLightbox(): void {
+      lb.hidden = true;
+      document.body.style.overflow = "";
+      if (lastFocus && lastFocus.isConnected) {
+        lastFocus.focus();
+      }
+    }
+
+    function stepLightbox(delta: number): void {
+      if (!lbList.length) return;
+      lbIndex = (lbIndex + delta + lbList.length) % lbList.length;
+      renderLightboxSlide();
+    }
+
+    lbClose.addEventListener("click", closeLightbox);
+    lbPrev.addEventListener("click", () => stepLightbox(-1));
+    lbNext.addEventListener("click", () => stepLightbox(1));
+    lbYear.addEventListener("click", () => {
+      const photo = lbList[lbIndex];
+      if (!photo) return;
+      closeLightbox();
+      go(getYearOf(photo), true);
+    });
+    lb.addEventListener("click", (e) => {
+      if (e.target === lb) closeLightbox();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (lb.hidden) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") stepLightbox(-1);
+      if (e.key === "ArrowRight") stepLightbox(1);
+      if (e.key === "Tab") {
+        const focusables = Array.from(
+          lb.querySelectorAll<HTMLElement>("button, a"),
+        );
+        if (!focusables.length) return;
+        const idx = focusables.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        const nextIdx =
+          (idx + (e.shiftKey ? -1 : 1) + focusables.length) % focusables.length;
+        focusables[nextIdx]?.focus();
+      }
+    });
+
+    let touchX: number | null = null;
+    lb.addEventListener(
+      "touchstart",
+      (e) => {
+        touchX = e.touches[0]?.clientX ?? null;
+      },
+      { passive: true },
+    );
+    lb.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchX === null) return;
+        const endX = e.changedTouches[0]?.clientX ?? touchX;
+        const delta = endX - touchX;
+        touchX = null;
+        if (Math.abs(delta) > 50) {
+          stepLightbox(delta > 0 ? -1 : 1);
+        }
+      },
+      { passive: true },
+    );
+
+    /* ---------- Event Delegation: Year Bar, Feed & Controls ---------- */
+    yearsContainer.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>(
+        "[data-year]",
+      );
+      if (!btn?.dataset.year) return;
+      go(btn.dataset.year === "all" ? "all" : Number(btn.dataset.year), true);
+    });
+
+    contentRoot.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+
+      const thumb = target.closest<HTMLButtonElement>("[data-photo-idx]");
+      if (thumb?.dataset.photoIdx !== undefined) {
+        openLightbox(currentScopePhotos, Number(thumb.dataset.photoIdx));
+        return;
+      }
+
+      const moreBtn = target.closest<HTMLButtonElement>("[data-more-year]");
+      if (moreBtn?.dataset.moreYear) {
+        const y = Number(moreBtn.dataset.moreYear);
+        if (state.year === "all") {
+          go(y, true);
+        } else {
+          const currentLimit = state.shown[y] ?? GALLERY_PAGE_SIZE;
+          state.shown[y] = currentLimit + GALLERY_PAGE_SIZE;
+          const scrollY = window.scrollY;
+          render();
+          window.scrollTo(0, scrollY);
+        }
+        return;
+      }
+
+      const albumBtn = target.closest<HTMLButtonElement>("[data-album-year]");
+      if (albumBtn?.dataset.albumYear) {
+        go(Number(albumBtn.dataset.albumYear), true);
+        return;
+      }
+
+      const pagerBtn = target.closest<HTMLButtonElement>("[data-go-year]");
+      if (pagerBtn?.dataset.goYear) {
+        go(Number(pagerBtn.dataset.goYear), true);
+      }
+    });
+
+    catSelect.addEventListener("change", () => {
+      state.cat = catSelect.value;
+      state.shown = {};
+      render();
+      saveHash();
+    });
+
+    citySelect.addEventListener("change", () => {
+      state.city = citySelect.value;
+      state.shown = {};
+      render();
+      saveHash();
+    });
+
+    denseBtn.addEventListener("click", () => {
+      state.dense = !state.dense;
+      render();
+    });
+
+    randomBtn.addEventListener("click", () => {
+      const list = filterPhotos(allPhotos, state.cat, state.city);
+      if (list.length > 0) {
+        openLightbox(list, Math.floor(Math.random() * list.length));
+      }
+    });
+
+    explorerRoot
+      .querySelectorAll<HTMLButtonElement>("[data-view]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const view = btn.dataset.view === "albums" ? "albums" : "time";
+          state.view = view;
+          if (state.view === "albums") {
+            state.year = "all";
+            saveHash();
+          }
+          render();
+        });
+      });
+
+    /* ---------- Scroll-Spy Active Year Pill ---------- */
+    let ticking = false;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          if (state.year !== "all" || state.view !== "time") return;
+
+          const threshold = (siteHeader?.offsetHeight ?? 56) + 90;
+          let activeYear: string | null = null;
+
+          contentRoot
+            .querySelectorAll<HTMLElement>(".year-sec")
+            .forEach((sec) => {
+              if (sec.getBoundingClientRect().top < threshold) {
+                activeYear = sec.dataset.year ?? null;
+              }
+            });
+
+          yearsContainer
+            .querySelectorAll<HTMLButtonElement>("[data-year]")
+            .forEach((btn) => {
+              const target = btn.dataset.year;
+              const isPressed = activeYear
+                ? target === activeYear
+                : target === "all";
+              btn.setAttribute("aria-pressed", String(isPressed));
+            });
+        });
+      },
+      { passive: true },
+    );
+
+    // Initialize controls and apply deep-link hash if present
+    populateFilterSelects();
+    const hashMatch = /^#(\d{4})$/.exec(location.hash);
+    if (hashMatch) {
+      go(Number(hashMatch[1]), true);
+    }
+  }
+</script>

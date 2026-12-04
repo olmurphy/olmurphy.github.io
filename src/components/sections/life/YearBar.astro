@@ -1,0 +1,58 @@
+---
+import type { LifeContent } from "@data/en/life";
+import { buildYearIndex } from "@lib/life/gallery";
+
+interface Props {
+  content: LifeContent;
+}
+
+const { content } = Astro.props;
+const yearBuckets = buildYearIndex(content.photos);
+---
+
+<div class="year-bar" id="life-year-bar">
+  <div
+    class="years"
+    id="life-years"
+    role="group"
+    aria-label={content.selectYearAria}
+  >
+    <button type="button" class="chip" data-year="all" aria-pressed="true">
+      {content.allYearsLabel} {content.photos.length}
+    </button>
+    {yearBuckets.map((bucket) => (
+      <button
+        type="button"
+        class="chip"
+        data-year={String(bucket.year)}
+        aria-pressed="false"
+      >
+        {bucket.year} · {bucket.photos.length}
+      </button>
+    ))}
+  </div>
+</div>
+
+<style>
+  .year-bar {
+    position: sticky;
+    top: var(--sticky-bar-top, var(--header-height));
+    z-index: 20;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    padding: 10px 0;
+    margin-top: 22px;
+  }
+
+  .years {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+
+  .years::-webkit-scrollbar {
+    display: none;
+  }
+</style>

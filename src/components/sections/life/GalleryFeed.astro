@@ -1,0 +1,326 @@
+---
+import type { LifeContent } from "@data/en/life";
+import {
+  GALLERY_PREVIEW_LIMIT,
+  buildYearIndex,
+  formatPhotoDate,
+  formatViewAllInYear,
+  formatYearSummary,
+} from "@lib/life/gallery";
+
+interface Props {
+  content: LifeContent;
+}
+
+const { content } = Astro.props;
+const yearBuckets = buildYearIndex(content.photos);
+const previewLimit = GALLERY_PREVIEW_LIMIT.normal;
+
+// Track global scope index so initial SSR buttons match client-side Lightbox indices
+let scopeIndex = 0;
+const indexedBuckets = yearBuckets.map((bucket) => ({
+  ...bucket,
+  visiblePhotos: bucket.photos.slice(0, previewLimit).map((photo) => {
+    const idx = scopeIndex++;
+    return { photo, idx };
+  }),
+  hiddenCount: Math.max(0, bucket.photos.length - previewLimit),
+}));
+---
+
+<div id="life-content" class="gallery-feed">
+  {indexedBuckets.map((bucket) => (
+    <section class="year-sec" data-year={String(bucket.year)}>
+      <div class="year-title">
+        <h2>
+          {bucket.year}
+          {content.yearHeadingSuffix}
+        </h2>
+        <span class="meta">
+          {formatYearSummary(
+            bucket.photos.length,
+            bucket.cities.length,
+            content,
+          )}
+        </span>
+      </div>
+
+      <div class="grid">
+        {bucket.visiblePhotos.map(({ photo, idx }) => (
+          <figure class="photo">
+            <button
+              type="button"
+              class="thumb"
+              data-photo-idx={String(idx)}
+              aria-label={`${content.openPhotoPrefix}${photo.caption}`}
+            >
+              <img
+                src={photo.src}
+                alt={photo.alt || photo.caption}
+                data-err={`${content.loadErrorPrefix}${photo.caption}`}
+                loading="lazy"
+                decoding="async"
+                onerror="const s=document.createElement('span');s.className='ph';s.textContent=this.dataset.err||'';this.replaceWith(s);"
+              />
+            </button>
+            <figcaption>
+              <span class="cap">{photo.caption}</span>
+              <span class="meta">
+                {photo.city} · {formatPhotoDate(photo, content)}
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+
+      {bucket.hiddenCount > 0 && (
+        <button
+          type="button"
+          class="chip more"
+          data-more-year={String(bucket.year)}
+        >
+          {formatViewAllInYear(bucket.year, bucket.photos.length, content)}
+        </button>
+      )}
+    </section>
+  ))}
+</div>
+
+<style>
+  .gallery-feed {
+    padding-bottom: 24px;
+  }
+
+  :global(.gallery-feed .year-sec) {
+    scroll-margin-top: calc(var(--sticky-bar-top, var(--header-height)) + 56px);
+  }
+
+  :global(.gallery-feed .year-title) {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 34px 0 16px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  :global(.gallery-feed .year-title h2) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-family: var(--font-serif);
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--color-text);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  :global(.gallery-feed .meta) {
+    font: 0.82rem var(--font-sans);
+    color: var(--color-text-muted);
+  }
+
+  :global(.gallery-feed .grid) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  :global(.gallery-feed .photo) {
+    margin: 0;
+    min-width: 0;
+  }
+
+  :global(.gallery-feed .thumb) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--color-accent-soft);
+    cursor: zoom-in;
+    position: relative;
+  }
+
+  :global(.gallery-feed .thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s ease;
+  }
+
+  :global(.gallery-feed .thumb:hover img) {
+    transform: scale(1.03);
+  }
+
+  :global(.gallery-feed .ph) {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    font-size: 0.75rem;
+    font-family: var(--font-sans);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  :global(.gallery-feed figcaption) {
+    margin-top: 7px;
+    line-height: 1.35;
+  }
+
+  :global(.gallery-feed .cap) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  :global(.gallery-feed figcaption .meta) {
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Dense / compact grid mode */
+  :global(.gallery-feed.dense .grid) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  :global(.gallery-feed.dense figcaption) {
+    display: none;
+  }
+
+  :global(.gallery-feed.dense .thumb) {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+  }
+
+  :global(.gallery-feed.dense .ph) {
+    font-size: 0.62rem;
+  }
+
+  :global(.gallery-feed .more) {
+    margin-top: 14px;
+  }
+
+  :global(.gallery-feed .pager) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 44px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  :global(.gallery-feed .empty) {
+    margin: 40px 0;
+    color: var(--color-text-muted);
+  }
+
+  /* Year albums view */
+  :global(.gallery-feed .albums) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 18px;
+    margin-top: 24px;
+  }
+
+  :global(.gallery-feed .album) {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  :global(.gallery-feed .mosaic) {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 3px;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+  }
+
+  :global(.gallery-feed .mosaic > div) {
+    position: relative;
+    background: var(--color-accent-soft);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  :global(.gallery-feed .mosaic > div:first-child) {
+    grid-row: 1 / 3;
+  }
+
+  :global(.gallery-feed .mosaic img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+  }
+
+  :global(.gallery-feed .album:hover .mosaic img) {
+    transform: scale(1.03);
+  }
+
+  :global(.gallery-feed .mosaic.n1 > div:first-child) {
+    grid-column: 1 / 3;
+  }
+
+  :global(.gallery-feed .mosaic.n2 > div:nth-child(2)) {
+    grid-row: 1 / 3;
+  }
+
+  :global(.gallery-feed .album strong) {
+    display: block;
+    font: 700 1.3rem var(--font-serif);
+    margin-top: 8px;
+  }
+
+  :global(.gallery-feed .album:hover strong) {
+    color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.gallery-feed .thumb img),
+    :global(.gallery-feed .mosaic img) {
+      transition: none;
+    }
+
+    :global(.gallery-feed .thumb:hover img),
+    :global(.gallery-feed .album:hover .mosaic img) {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    :global(.gallery-feed .grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 10px;
+    }
+
+    :global(.gallery-feed.dense .grid) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3px;
+    }
+
+    :global(.gallery-feed .albums) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
