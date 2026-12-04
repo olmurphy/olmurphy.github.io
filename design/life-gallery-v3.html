@@ -42,41 +42,23 @@
   .chip:hover { color:var(--text); border-color:var(--muted); }
   .chip[aria-pressed="true"] { background:var(--soft); color:var(--accent); border-color:transparent; font-weight:600; }
 
-  main { padding-top:44px; }
+  main { padding:44px 0 18px; }
   h1 { font-size:1.7rem; margin:0 0 4px; line-height:1.25; }
   .sub { color:var(--muted); margin:0 0 14px; }
 
-  /* ---------- 月份索引：行是年，列是月 ---------- */
-  .index { margin:26px 0 22px; font-family:var(--sans); }
-  .index-row { display:grid; grid-template-columns:52px repeat(12,minmax(0,1fr)); gap:3px; margin-bottom:3px; align-items:center; }
-  .index-head span { text-align:center; font-size:.7rem; color:var(--muted); }
-  .yr { background:none; border:0; padding:0; text-align:left; color:var(--text); font-size:.82rem; font-weight:600; }
-  .yr:hover, .yr.on { color:var(--accent); text-decoration:underline; }
-  .cell { height:26px; border:0; border-radius:3px; padding:0; font-size:.68rem; color:var(--text); background:color-mix(in srgb,var(--accent) var(--lv),var(--bg)); }
-  .cell:disabled { cursor:default; background:transparent; box-shadow:inset 0 0 0 1px var(--line); opacity:.65; }
-  .cell:not(:disabled):hover, .cell.on { box-shadow:0 0 0 2px var(--accent); }
-  .cell.hi { color:var(--bg); font-weight:600; }
-  .index-note { font-size:.78rem; color:var(--muted); margin:8px 0 0; }
-
-  /* ---------- 吸顶工具栏 ---------- */
+  /* ---------- 吸顶年份工具栏 ---------- */
   .bar { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 0; }
-  .years { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:3px; }
-  .months { display:flex; gap:2px; overflow-x:auto; scrollbar-width:none; padding:6px 3px 0; }
-  .months button { background:none; border:0; border-bottom:2px solid transparent; color:var(--muted); font-size:.8rem; padding:2px 9px; white-space:nowrap; }
-  .months button:hover { color:var(--text); }
-  .months button.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  .years { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:2px; }
   .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 0; }
   .tools .push { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
   select { background:var(--bg); color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:3px 8px; font-size:.8rem; }
   .status { font:.8rem var(--sans); color:var(--muted); margin:12px 0 0; }
 
-  /* ---------- 按时间浏览 ---------- */
-  .year-title { display:flex; align-items:baseline; gap:12px; margin:36px 0 0; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  /* ---------- 按年份浏览 ---------- */
+  .year-sec { scroll-margin-top:72px; }
+  .year-title { display:flex; align-items:baseline; gap:12px; margin:34px 0 16px; padding-bottom:6px; border-bottom:1px solid var(--line); }
   .year-title h2 { margin:0; font-size:1.5rem; }
   .meta { font:.82rem var(--sans); color:var(--muted); }
-  .month { scroll-margin-top:100px; }
-  .month-title { display:flex; align-items:baseline; gap:10px; margin:22px 0 12px; }
-  .month-title h3 { margin:0; font-size:1.08rem; }
   .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px 14px; }
   .photo { margin:0; min-width:0; }
   .thumb { display:block; width:100%; aspect-ratio:4/3; border:1px solid var(--line); border-radius:6px; padding:0; overflow:hidden; background:var(--soft); cursor:zoom-in; position:relative; }
@@ -90,7 +72,7 @@
   .dense figcaption { display:none; }
   .dense .thumb { aspect-ratio:1; border-radius:3px; }
   .dense .ph { font-size:.62rem; }
-  .more { margin-top:12px; }
+  .more { margin-top:14px; }
   .pager { display:flex; justify-content:space-between; gap:12px; margin-top:44px; padding-top:16px; border-top:1px solid var(--line); }
   .empty { margin:40px 0; color:var(--muted); }
 
@@ -122,8 +104,6 @@
     .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 10px; }
     .dense .grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; }
     .albums { grid-template-columns:1fr; }
-    .index-row { grid-template-columns:40px repeat(12,minmax(0,1fr)); gap:2px; }
-    .cell { height:24px; font-size:0; }
     .tools .push { margin-left:0; }
     .lightbox { padding:52px 8px 16px; }
     #lb-prev, #lb-next { top:auto; bottom:6px; }
@@ -156,25 +136,18 @@
   <h1>生活随记</h1>
   <p class="sub">实验室之外的影像：旅途、运动、创作与日常生活。</p>
   <p>工作和课程之外，我大多在周末与 Move Crew 沿上海滨江跑步、骑公路车，或折腾硬件与 3D 打印作品。这些照片记录了沿途的城市、训练日常与朋友。</p>
-
-  <section class="index" aria-label="按年月查找照片">
-    <div id="index"></div>
-    <p class="index-note">点年份看全年，点格子直达那个月。颜色越明显，照片越多。</p>
-  </section>
-
 </main>
 
 <!-- 年份栏放在内容容器外层，这样向下滚动时可以一直吸顶 -->
 <div class="bar">
   <div class="wrap">
     <div class="years" id="years" aria-label="选择年份"></div>
-    <div class="months" id="months" aria-label="跳到月份"></div>
   </div>
 </div>
 
 <div class="wrap" style="padding-bottom:80px">
   <div class="tools">
-    <button class="chip" data-view="time" aria-pressed="true">按时间</button>
+    <button class="chip" data-view="time" aria-pressed="true">按年份</button>
     <button class="chip" data-view="albums" aria-pressed="false">年份相册</button>
     <div class="push">
       <select id="cat" aria-label="类别"></select>
@@ -194,7 +167,7 @@
   <div class="lb-text">
     <div id="lb-cap"></div>
     <small id="lb-meta"></small>
-    <button class="chip" id="lb-month">查看同一时期的照片</button>
+    <button class="chip" id="lb-year">查看同一年份的照片</button>
   </div>
   <button class="lb-btn" id="lb-next" aria-label="下一张">›</button>
 </div>
@@ -202,8 +175,8 @@
 <script>
 (function () {
   /* ================= 数据 =================
-     每张照片只需要一个可排序的 date："YYYY-MM-DD" 或 "YYYY-MM"，
-     只知道年份时写 "YYYY"。年、月分组全部由它自动生成。 */
+     展示顺序完全遵循数组在代码中的书写顺序，不做自动排序。
+     每张照片保留 "YYYY-MM"（或 "YYYY-MM-DD"）的 date，仅按年份分组。 */
   var R2 = 'https://pub-b7950172d9d042b69806db4a4b2ef5bb.r2.dev/life/';
   var REAL = [
     { date:'2026-11', cat:'places', city:'广州', cap:'广州塔前留影', file:'places/guanzhou-tower-2026-november.webp' },
@@ -215,18 +188,18 @@
       link:{ text:'Daniel Kaijzer', href:'https://www.linkedin.com/in/danielkaijzer/' } },
     { date:'2024-08', cat:'places', city:'北京', cap:'语言沉浸学习期间徒步长城', file:'places/great-wall-of-china-aug-2025.webp' },
     { date:'2024-08', cat:'places', city:'北京', cap:'语言沉浸学习期间参观天坛', file:'places/temple-of-heaven-2025.webp' },
-    { date:'2024', cat:'everyday', city:'纽约', cap:'在纽约为 Hendry 庆祝生日', file:'everyday/friends-nyc-hendry-2024.webp',
+    { date:'2024-05', cat:'everyday', city:'纽约', cap:'在纽约为 Hendry 庆祝生日', file:'everyday/friends-nyc-hendry-2024.webp',
       link:{ text:'Hendry', href:'https://www.linkedin.com/in/hendrychendrawan/' } }
   ].map(function (p) { p.src = R2 + p.file; return p; });
 
   var CATS = { places:'旅行', active:'运动', making:'创作', everyday:'日常' };
 
-  /* 模拟数据：固定算法生成，每次结果相同 */
+  /* 模拟数据：固定算法生成，用于测试海量照片时的布局 */
   function mockData() {
     var out = [], seed = 7;
     function rnd(n) { seed = (seed * 48271) % 2147483647; return seed % n; }
-    for (var y = 2018; y <= 2026; y++) {
-      for (var m = 1; m <= 12; m++) {
+    for (var y = 2026; y >= 2018; y--) {
+      for (var m = 12; m >= 1; m--) {
         if ((y === 2018 && m < 8) || (y === 2026 && m > 11)) continue;
         var n = rnd(10) === 0 ? 0 : 3 + rnd(15);
         if (rnd(9) === 0) n += 18;
@@ -240,10 +213,10 @@
     return out;
   }
 
-  var PREVIEW = { normal:6, dense:12 };   // “全部年份”下每月先显示几张
-  var PAGE = 48;                           // 单一年份下每月每批加载几张
+  var PREVIEW = { normal:9, dense:18 };   // “全部年份”下每年先显示几张
+  var PAGE = 48;                           // 单一年份下每批加载几张
   var all = REAL, source = 'real';
-  var S = { year:'all', month:null, view:'time', cat:'all', city:'all', dense:false, shown:{} };
+  var S = { year:'all', view:'time', cat:'all', city:'all', dense:false, shown:{} };
   var $ = function (id) { return document.getElementById(id); };
 
   function yearOf(p) { return +p.date.slice(0,4); }
@@ -257,7 +230,7 @@
   function filtered() {
     return all.filter(function (p) {
       return (S.cat === 'all' || p.cat === S.cat) && (S.city === 'all' || p.city === S.city);
-    }).sort(function (a,b) { return b.date.localeCompare(a.date); });
+    });
   }
   function uniq(a) { return a.filter(function (v,i) { return a.indexOf(v) === i; }); }
   function el(tag, cls, text) {
@@ -282,52 +255,18 @@
     box.appendChild(img);
   }
 
-  /* 地址栏记录位置，方便分享 #2018 或 #2018-03 */
+  /* 地址栏记录年份位置，方便分享 #2026 */
   function saveHash() {
-    var h = S.year === 'all' ? '' : '#' + S.year + (S.month ? '-' + String(S.month).padStart(2,'0') : '');
+    var h = S.year === 'all' ? '' : '#' + S.year;
     try { history.replaceState(null, '', h || location.pathname + location.search); } catch (e) {}
   }
 
-  function go(year, month) {
-    S.year = year; S.month = month || null; S.view = 'time'; S.shown = {};
+  function go(year) {
+    S.year = year; S.view = 'time'; S.shown = {};
     render(); saveHash();
-    var target = month ? $('m-' + year + '-' + month) : $('status');
+    var target = $('status');
     if (target) target.scrollIntoView({ block:'start' });
-    if (!month) window.scrollBy(0, -110);
-  }
-
-  function renderIndex(list) {
-    var box = $('index'); box.textContent = '';
-    var ys = uniq(all.map(yearOf)).sort();
-    if (!ys.length) return;
-    var head = el('div','index-row index-head'); head.appendChild(el('span'));
-    for (var m = 1; m <= 12; m++) head.appendChild(el('span', null, m));
-    box.appendChild(head);
-    var counts = {}, max = 1;
-    list.forEach(function (p) {
-      var k = yearOf(p) + '-' + monthOf(p);
-      counts[k] = (counts[k] || 0) + 1;
-      if (monthOf(p)) max = Math.max(max, counts[k]);
-    });
-    for (var y = ys[ys.length-1]; y >= ys[0]; y--) {
-      (function (y) {
-        var row = el('div','index-row');
-        var label = btn('yr' + (S.year === y ? ' on' : ''), y, function () { go(y); });
-        label.disabled = !list.some(function (p) { return yearOf(p) === y; });
-        row.appendChild(label);
-        for (var m = 1; m <= 12; m++) {
-          (function (m) {
-            var n = counts[y + '-' + m] || 0, lv = n ? 18 + Math.round(70 * Math.sqrt(n / max)) : 0;
-            var c = btn('cell' + (lv > 55 ? ' hi' : '') + (S.year === y && S.month === m ? ' on' : ''), n || '', function () { go(y, m); });
-            c.disabled = !n; c.style.setProperty('--lv', lv + '%');
-            c.setAttribute('aria-label', y + '年' + m + '月，' + n + ' 张');
-            c.title = y + '年' + m + '月 · ' + n + ' 张';
-            row.appendChild(c);
-          })(m);
-        }
-        box.appendChild(row);
-      })(y);
-    }
+    window.scrollBy(0, -68);
   }
 
   function renderBar(list) {
@@ -338,13 +277,6 @@
     ys.forEach(function (y) {
       var b = btn('chip', y + ' · ' + list.filter(function (p) { return yearOf(p) === y; }).length, function () { go(y); });
       b.setAttribute('aria-pressed', S.year === y); b.dataset.year = y; box.appendChild(b);
-    });
-    var mb = $('months'); mb.textContent = '';
-    mb.hidden = S.year === 'all' || S.view !== 'time';
-    if (mb.hidden) return;
-    uniq(list.filter(function (p) { return yearOf(p) === S.year; }).map(monthOf)).forEach(function (m) {
-      var b = btn(S.month === m ? 'on' : '', m ? m + '月' : '未标月份', function () { go(S.year, m); });
-      b.dataset.month = m; mb.appendChild(b);
     });
   }
 
@@ -360,9 +292,10 @@
     return f;
   }
 
-  function renderTime(list, root) {
+  function renderYears(list, root) {
     var scope = S.year === 'all' ? list : list.filter(function (p) { return yearOf(p) === S.year; });
-    uniq(scope.map(yearOf)).forEach(function (y) {
+    var ys = uniq(scope.map(yearOf));
+    ys.forEach(function (y) {
       var inYear = scope.filter(function (p) { return yearOf(p) === y; });
       var sec = el('section'); sec.dataset.year = y; sec.className = 'year-sec';
       var title = el('div','year-title');
@@ -370,37 +303,32 @@
       var cities = uniq(inYear.map(function (p) { return p.city; }));
       title.appendChild(el('span','meta', inYear.length + ' 张照片，' + cities.length + ' 座城市'));
       sec.appendChild(title);
-      uniq(inYear.map(monthOf)).forEach(function (m) {
-        var items = inYear.filter(function (p) { return monthOf(p) === m; });
-        var key = y + '-' + m;
-        var limit = S.year === 'all' ? PREVIEW[S.dense ? 'dense' : 'normal'] : (S.shown[key] || PAGE);
-        var block = el('div','month'); block.id = 'm-' + key;
-        var h = el('div','month-title');
-        h.appendChild(el('h3', null, m ? m + '月' : '未标月份'));
-        h.appendChild(el('span','meta', uniq(items.map(function (p) { return p.city; })).join('、') + '，' + items.length + ' 张'));
-        block.appendChild(h);
-        var grid = el('div','grid');
-        items.slice(0, limit).forEach(function (p) { grid.appendChild(tile(p, scope)); });
-        block.appendChild(grid);
-        if (items.length > limit) {
-          var rest = items.length - limit;
-          block.appendChild(btn('chip more', S.year === 'all' ? '查看本月全部 ' + items.length + ' 张' : '再显示 ' + Math.min(PAGE, rest) + ' 张', function () {
-            if (S.year === 'all') { go(y, m); return; }
-            S.shown[key] = limit + PAGE;
-            var top = window.scrollY; render(); window.scrollTo(0, top);
-          }));
-        }
-        sec.appendChild(block);
-      });
+
+      var limit = S.year === 'all' ? PREVIEW[S.dense ? 'dense' : 'normal'] : (S.shown[y] || PAGE);
+      var grid = el('div','grid');
+      inYear.slice(0, limit).forEach(function (p) { grid.appendChild(tile(p, scope)); });
+      sec.appendChild(grid);
+
+      if (inYear.length > limit) {
+        var rest = inYear.length - limit;
+        sec.appendChild(btn('chip more', S.year === 'all' ? '查看 ' + y + ' 年全部 ' + inYear.length + ' 张' : '再显示 ' + Math.min(PAGE, rest) + ' 张', function () {
+          if (S.year === 'all') { go(y); return; }
+          S.shown[y] = limit + PAGE;
+          var top = window.scrollY; render(); window.scrollTo(0, top);
+        }));
+      }
       root.appendChild(sec);
     });
     if (S.year !== 'all') {
-      var ys = uniq(list.map(yearOf)), older = ys.filter(function (y) { return y < S.year; })[0],
-          newer = ys.filter(function (y) { return y > S.year; }).pop();
-      var pager = el('div','pager');
-      pager.appendChild(newer ? btn('chip', '← ' + newer + '年', function () { go(newer); }) : el('span'));
-      pager.appendChild(older ? btn('chip', older + '年 →', function () { go(older); }) : el('span'));
-      root.appendChild(pager);
+      var allYs = uniq(list.map(yearOf)), idx = allYs.indexOf(S.year);
+      var prevY = idx > 0 ? allYs[idx - 1] : null;
+      var nextY = idx >= 0 && idx < allYs.length - 1 ? allYs[idx + 1] : null;
+      if (prevY || nextY) {
+        var pager = el('div','pager');
+        pager.appendChild(prevY ? btn('chip', '← ' + prevY + '年', function () { go(prevY); }) : el('span'));
+        pager.appendChild(nextY ? btn('chip', nextY + '年 →', function () { go(nextY); }) : el('span'));
+        root.appendChild(pager);
+      }
     }
   }
 
@@ -409,7 +337,7 @@
     uniq(list.map(yearOf)).forEach(function (y) {
       var items = list.filter(function (p) { return yearOf(p) === y; });
       var a = btn('album', null, function () { go(y); });
-      var covers = items.slice().sort(function (p,q) { return (q.featured ? 1 : 0) - (p.featured ? 1 : 0); }).slice(0,3);
+      var covers = items.slice(0, 3);
       var mo = el('div','mosaic n' + covers.length);
       covers.forEach(function (p) { var d = el('div'); picture(d, p); mo.appendChild(d); });
       a.appendChild(mo);
@@ -423,15 +351,15 @@
 
   function render() {
     var list = filtered(), root = $('content');
-    if (S.year !== 'all' && !list.some(function (p) { return yearOf(p) === S.year; })) { S.year = 'all'; S.month = null; }
+    if (S.year !== 'all' && !list.some(function (p) { return yearOf(p) === S.year; })) { S.year = 'all'; }
     root.textContent = ''; root.className = S.dense ? 'dense' : '';
-    renderIndex(list); renderBar(list);
+    renderBar(list);
     var n = S.year === 'all' ? list.length : list.filter(function (p) { return yearOf(p) === S.year; }).length;
     $('status').textContent = (S.year === 'all' ? '全部年份' : S.year + '年') + '，共 ' + n + ' 张';
     if (!list.length) {
       root.appendChild(el('p','empty','没有同时符合这两个条件的照片。请把类别或城市改回“全部”。'));
     } else if (S.view === 'albums') renderAlbums(list, root);
-    else renderTime(list, root);
+    else renderYears(list, root);
     Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) { b.setAttribute('aria-pressed', b.dataset.view === S.view); });
     $('dense').setAttribute('aria-pressed', S.dense);
   }
@@ -468,7 +396,7 @@
   $('lb-close').onclick = closeLb;
   $('lb-prev').onclick = function () { step(-1); };
   $('lb-next').onclick = function () { step(1); };
-  $('lb-month').onclick = function () { var p = lbList[lbI]; closeLb(); go(yearOf(p), monthOf(p)); };
+  $('lb-year').onclick = function () { var p = lbList[lbI]; closeLb(); go(yearOf(p)); };
   $('lb').onclick = function (e) { if (e.target === $('lb')) closeLb(); };
   document.addEventListener('keydown', function (e) {
     if ($('lb').hidden) return;
@@ -489,17 +417,17 @@
   }, { passive:true });
 
   /* ---------- 控件 ---------- */
-  $('cat').onchange = function () { S.cat = this.value; S.shown = {}; S.month = null; render(); saveHash(); };
-  $('city').onchange = function () { S.city = this.value; S.shown = {}; S.month = null; render(); saveHash(); };
+  $('cat').onchange = function () { S.cat = this.value; S.shown = {}; render(); saveHash(); };
+  $('city').onchange = function () { S.city = this.value; S.shown = {}; render(); saveHash(); };
   $('dense').onclick = function () { S.dense = !S.dense; render(); };
   $('random').onclick = function () { var l = filtered(); if (l.length) openLb(l, Math.floor(Math.random() * l.length)); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (b) {
-    b.onclick = function () { S.view = b.dataset.view; if (S.view === 'albums') { S.year = 'all'; S.month = null; saveHash(); } render(); };
+    b.onclick = function () { S.view = b.dataset.view; if (S.view === 'albums') { S.year = 'all'; saveHash(); } render(); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-source]'), function (b) {
     b.onclick = function () {
       source = b.dataset.source; all = source === 'real' ? REAL : mockData();
-      S = { year:'all', month:null, view:'time', cat:'all', city:'all', dense:S.dense, shown:{} };
+      S = { year:'all', view:'time', cat:'all', city:'all', dense:S.dense, shown:{} };
       Array.prototype.forEach.call(document.querySelectorAll('[data-source]'), function (x) { x.setAttribute('aria-pressed', x === b); });
       fillSelects(); render(); saveHash();
     };
@@ -518,7 +446,7 @@
       ticking = false;
       if (S.year !== 'all' || S.view !== 'time') return;
       var cur = null;
-      Array.prototype.forEach.call(document.querySelectorAll('.year-sec'), function (s) { if (s.getBoundingClientRect().top < 140) cur = s.dataset.year; });
+      Array.prototype.forEach.call(document.querySelectorAll('.year-sec'), function (s) { if (s.getBoundingClientRect().top < 110) cur = s.dataset.year; });
       Array.prototype.forEach.call($('years').children, function (b) {
         b.setAttribute('aria-pressed', cur ? b.dataset.year === cur : !b.dataset.year);
       });
@@ -526,8 +454,8 @@
   }, { passive:true });
 
   fillSelects();
-  var m = /^#(\d{4})(?:-(\d{2}))?$/.exec(location.hash);
-  if (m) go(+m[1], m[2] ? +m[2] : null); else render();
+  var m = /^#(\d{4})$/.exec(location.hash);
+  if (m) go(+m[1]); else render();
 })();
 </script>
 </body>
