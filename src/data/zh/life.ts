@@ -53,6 +53,30 @@ const photoTranslations: Record<
         href: "https://www.linkedin.com/in/danielkaijzer/",
       },
     },
+  "Celebrating my birthday at a restaurant in Toronto": {
+    alt: "在多伦多的一家餐厅庆祝生日",
+    city: "多伦多",
+    caption: "在多伦多餐厅庆祝生日",
+  },
+  "Visiting Stanford University campus with Dev": {
+    alt: "与 Dev 一起参观斯坦福大学校园",
+    city: "斯坦福",
+    caption: "与 Dave 一起参观斯坦福大学校园",
+    link: {
+      text: "Dev",
+      href: "https://www.linkedin.com/in/dev-kumar-409164134/",
+    },
+  },
+  "Celebrating my older brother's bachelor party in Dallas": {
+    alt: "在达拉斯庆祝大哥的单身派对",
+    city: "达拉斯",
+    caption: "在达拉斯庆祝大哥的单身派对",
+  },
+  "Dinner with friends in Old Town near Arlington": {
+    alt: "在阿灵顿附近的老城与朋友们共进晚餐",
+    city: "阿灵顿",
+    caption: "在老城与朋友们共进晚餐",
+  },
   "View along the Great Wall of China winding over green mountain ridges near Beijing":
     {
       alt: "北京附近蜿蜒于青山之上的长城景色",
@@ -72,6 +96,21 @@ const photoTranslations: Record<
       text: "Hendry",
       href: "https://www.linkedin.com/in/hendrychendrawan/",
     },
+  },
+  "Go-karting at Las Vegas Superkarts": {
+    alt: "在拉斯维加斯 Superkarts 体验卡丁车",
+    city: "拉斯维加斯",
+    caption: "在拉斯维加斯体验卡丁车",
+  },
+  "Trip to Washington, D.C. with friends": {
+    alt: "与朋友们在华盛顿特区旅行",
+    city: "华盛顿特区",
+    caption: "与朋友们在华盛顿特区旅行",
+  },
+  "Ice skating at Rockefeller Center in New York City": {
+    alt: "在纽约洛克菲勒中心滑冰",
+    city: "纽约",
+    caption: "在纽约洛克菲勒中心滑冰",
   },
 };
 
